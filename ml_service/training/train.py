@@ -153,7 +153,7 @@ class Trainer:
             
             # Forward pass with mixed precision
             if self.scaler:
-                with autocast(device_type="cuda"):
+                with autocast():
                     logits, _ = self.model(images)
                     loss = self.criterion(logits, labels)
                 
@@ -190,7 +190,7 @@ class Trainer:
             labels = labels.to(self.device)
             
             if self.scaler:
-                with autocast(device_type="cuda"):
+                with autocast():
                     logits, _ = self.model(images)
                     loss = self.criterion(logits, labels)
             else:

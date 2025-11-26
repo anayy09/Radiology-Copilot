@@ -143,7 +143,7 @@ def get_training_transforms(image_size: int = 224):
     )
     
     return Compose([
-        EnsureChannelFirst(),
+        EnsureChannelFirst(channel_dim="no_channel"),
         Resize(spatial_size=(image_size, image_size)),
         RandFlip(prob=0.5, spatial_axis=1),  # Horizontal flip
         RandRotate(prob=0.5, range_x=0.1),
@@ -173,7 +173,7 @@ def get_validation_transforms(image_size: int = 224):
         MONAI Compose transform
     """
     return Compose([
-        EnsureChannelFirst(),
+        EnsureChannelFirst(channel_dim="no_channel"),
         Resize(spatial_size=(image_size, image_size)),
         ScaleIntensity(minv=0.0, maxv=1.0),
         NormalizeIntensity(nonzero=True),
