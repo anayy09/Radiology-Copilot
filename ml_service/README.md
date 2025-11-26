@@ -1,114 +1,249 @@
 # Radiology Copilot ML Service
 
-Python microservice for AI-powered chest X-ray analysis.
+Python microservice for AI-powered chest X-ray analysis using PyTorch and FastAPI.
+
+## Tech Stack
+
+- **Python 3.10** - Runtime
+- **PyTorch 2.1** - Deep learning framework
+- **CUDA 11.8** - GPU acceleration
+- **MONAI** - Medical imaging transforms
+- **FastAPI** - REST API framework
+- **Hugging Face Transformers** - ClinicalBERT encoder
+- **Loguru** - Structured logging
 
 ## Features
 
-- Vision Transformer (ViT) for image encoding
-- Multi-label classification for 14 CXR findings
-- Calibrated uncertainty estimation
-- Grad-CAM saliency map generation
-- AI-generated radiology reports
-- ClinicalBERT text encoder for contrastive learning
+- 🧠 **Vision Transformer** - ViT-B/16 for image encoding
+- 📊 **Multi-label Classification** - 14 CXR findings
+- 📈 **Uncertainty Estimation** - Calibrated confidence intervals
+- 🔥 **Grad-CAM** - Saliency map generation
+- 📝 **Report Generation** - AI-generated radiology reports
+- ⚡ **GPU Optimized** - Mixed precision, efficient batching
 
-## Development Setup
+## Project Structure
 
-### Prerequisites
+```
+ml_service/
+├── app/
+│   ├── main.py             # FastAPI application
+│   ├── config.py           # Configuration settings
+│   ├── models.py           # Pydantic models
+│   ├── inference.py        # Inference service
+│   ├── preprocessing.py    # Image preprocessing
+│   ├── architecture.py     # Model architecture
+│   ├── grad_cam.py         # Saliency generation
+│   ├── report_generator.py # Report generation
+│   └── data/
+│       └── dataset.py      # Dataset classes
+├── training/
+│   ├── train.py            # Classification training
+│   └── contrastive.py      # Contrastive pretraining
+├── scripts/
+│   └── download_data.py    # Data generation/download
+├── models/                 # Saved checkpoints
+├── config/
+│   └── train_config.yaml   # Training configuration
+├── data/                   # Training data
+├── checkpoints/            # Training checkpoints
+├── logs/                   # TensorBoard logs
+└── tests/                  # Unit tests
+```
+
+## Prerequisites
 
 - Python 3.10
-- CUDA 11.x (for GPU support)
-- NVIDIA GPU (GTX 1650 or better recommended)
+- NVIDIA GPU with CUDA 11.x support
+- 4GB+ VRAM (GTX 1650 or better)
 
-### Installation
+## Installation
 
 ```bash
 # Create virtual environment
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
 
-# Install PyTorch with CUDA
+# Activate (Windows)
+.\venv\Scripts\activate
+
+# Activate (Linux/Mac)
+source venv/bin/activate
+
+# Install PyTorch with CUDA 11.8
 pip install torch==2.1.0+cu118 torchvision==0.16.0+cu118 --index-url https://download.pytorch.org/whl/cu118
 
 # Install other dependencies
 pip install -r requirements.txt
 ```
 
-### Running the Service
+## Running the Service
 
 ```bash
-# Development
+# Development (with reload)
 uvicorn app.main:app --reload --port 8000
 
 # Production
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
 
-### API Endpoints
+The service runs at `http://localhost:8000`
 
-- `GET /health` - Health check
-- `POST /infer` - Run inference on an image file path
-- `POST /infer/upload` - Run inference on uploaded file
+## API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Health check with GPU status |
+| `/infer` | POST | Run inference (file path) |
+| `/infer/upload` | POST | Run inference (file upload) |
+
+### Inference Request
+
+```json
+{
+  "file_path": "/absolute/path/to/image.png"
+}
+```
+
+### Inference Response
+
+```json
+{
+  "findings": [
+    {
+      "label": "Cardiomegaly",
+      "probability": 0.85,
+      "uncertainty_low": 0.78,
+      "uncertainty_high": 0.92
+    }
+  ],
+  "report_text": "CHEST X-RAY REPORT...",
+  "saliency_maps": [
+    {
+      "label": "Cardiomegaly",
+      "path": "saliency/study_123_Cardiomegaly.png"
+    }
+  ],
+  "inference_time_ms": 1234,
+  "model_version": "1.0.0"
+}
+```
 
 ## Training
 
-### Prepare Data
+### Generate Sample Data
 
 ```bash
-# Generate sample data for testing
-python -m scripts.download_data --dataset sample --output_dir data --num_samples 100
-
-# For real training, download NIH ChestX-ray14 or CheXpert
-python -m scripts.download_data --dataset nih --output_dir data/nih
+# Generate synthetic training data
+python -m scripts.download_data --num_train 1000 --num_val 200
 ```
 
-### Run Training
+### Train Model
 
 ```bash
-# Classification training
-python -m training.train --config config/train_config.yaml
+# Run training (uses config/train_config.yaml)
+python -m training.train --config config/train_config.yaml --epochs 25
 
-# Contrastive pretraining (requires paired image-report data)
-python -m training.contrastive --config config/contrastive_config.yaml
+# With custom settings
+python -m training.train --batch_size 8 --lr 0.0001 --epochs 50
 ```
 
-## Testing
+### Training Configuration
 
-```bash
-pytest tests/ -v
+Edit `config/train_config.yaml`:
+
+```yaml
+model:
+  name: "RadiologyViT"
+  version: "1.0.0"
+  image_size: 224
+  patch_size: 16
+  embed_dim: 768
+  num_heads: 12
+  num_layers: 12
+  num_classes: 14
+
+training:
+  batch_size: 8
+  learning_rate: 0.0001
+  epochs: 25
+  mixed_precision: true
 ```
 
 ## Model Architecture
 
-The model uses a Vision Transformer (ViT) encoder with:
-- Patch size: 16x16
-- Embedding dimension: 768
-- 12 transformer layers
-- 12 attention heads
+### Vision Transformer (ViT)
 
-Classification head outputs probabilities for 14 CXR findings:
-- Atelectasis
-- Cardiomegaly
-- Consolidation
-- Edema
-- Effusion
-- Emphysema
-- Fibrosis
-- Hernia
-- Infiltration
-- Mass
-- Nodule
-- Pleural Thickening
-- Pneumonia
-- Pneumothorax
+- **Input**: 224x224 RGB images
+- **Patch Size**: 16x16
+- **Embedding Dimension**: 768
+- **Transformer Layers**: 12
+- **Attention Heads**: 12
+- **Parameters**: ~86M
+
+### Classification Head
+
+Multi-label classifier for 14 CXR findings:
+
+| Finding | Description |
+|---------|-------------|
+| Atelectasis | Lung collapse |
+| Cardiomegaly | Enlarged heart |
+| Consolidation | Lung tissue filled with fluid |
+| Edema | Fluid accumulation |
+| Effusion | Pleural fluid |
+| Emphysema | Air trapped in lungs |
+| Fibrosis | Lung scarring |
+| Hernia | Organ protrusion |
+| Infiltration | Substance in lung tissue |
+| Mass | Abnormal growth |
+| Nodule | Small round lesion |
+| Pleural Thickening | Thickened pleura |
+| Pneumonia | Lung infection |
+| Pneumothorax | Collapsed lung |
 
 ## GPU Optimization
 
-The service is optimized for GTX 1650 (4GB VRAM):
-- Mixed precision training with AMP
-- Gradient checkpointing
-- Efficient batch sizes
-- Model caching to avoid reloading
+Optimized for GTX 1650 (4GB VRAM):
+
+- ✅ Mixed precision training (FP16)
+- ✅ Gradient checkpointing
+- ✅ Efficient batch sizes (8-16)
+- ✅ Model caching (no reload per request)
+- ✅ CUDA memory management
+
+## Testing
+
+```bash
+# Run all tests
+pytest tests/ -v
+
+# Run specific test
+pytest tests/test_inference.py -v
+
+# With coverage
+pytest tests/ --cov=app --cov-report=html
+```
 
 ## Environment Variables
 
-See `.env.example` for configuration options.
+Create `.env` (optional):
+
+```env
+MODEL_PATH=./models/radiology_vit_v1.pt
+STORAGE_PATH=./storage
+HOST=0.0.0.0
+PORT=8000
+DEBUG=false
+```
+
+## Linting & Formatting
+
+```bash
+# Format with Black
+black app/ training/ scripts/ tests/
+
+# Sort imports
+isort app/ training/ scripts/ tests/
+
+# Type checking
+mypy app/
+```

@@ -19,7 +19,7 @@ A production-grade, GPU-backed medical imaging decision support system for chest
 │  ┌──────────────┐     ┌──────────────┐     ┌──────────────────────┐ │
 │  │   Frontend   │────▶│   Backend    │────▶│     ML Service       │ │
 │  │  (Next.js)   │     │  (Express)   │     │   (FastAPI/PyTorch)  │ │
-│  │  Port: 3000  │     │  Port: 3001  │     │     Port: 8000       │ │
+│  │  Port: 3000  │     │  Port: 4000  │     │     Port: 8000       │ │
 │  └──────────────┘     └──────┬───────┘     └──────────────────────┘ │
 │                              │                       │              │
 │                              ▼                       ▼              │
@@ -35,121 +35,236 @@ A production-grade, GPU-backed medical imaging decision support system for chest
 
 ```
 radiology-copilot/
-├── frontend/          # Next.js + Chakra UI frontend
+├── frontend/          # Next.js 14 + Chakra UI frontend
+│   └── src/
+│       ├── app/       # App Router pages (dashboard, studies, upload, settings)
+│       ├── components/# Reusable UI components (viewer, layout, studies)
+│       ├── hooks/     # React Query hooks (useStudies, useMetrics)
+│       ├── lib/       # API client and utilities
+│       └── theme/     # Chakra UI custom theme
 ├── backend/           # Express.js REST API gateway
-├── ml_service/        # Python ML microservice (FastAPI + PyTorch)
-├── db/                # Database migrations and seeds
-├── deploy/            # Docker compose and configurations
-├── data/              # Data scripts and sample datasets
-└── docs/              # Additional documentation
+│   └── src/
+│       ├── routes/    # API routes (studies, metrics, health)
+│       ├── services/  # Business logic (studies, ML client)
+│       ├── middleware/# Auth, upload, error handling
+│       └── prisma/    # Database schema and migrations
+├── ml_service/        # Python ML microservice
+│   ├── app/           # FastAPI app, inference, preprocessing
+│   ├── training/      # Training scripts (contrastive, classification)
+│   ├── models/        # Saved model checkpoints
+│   ├── config/        # Training configuration
+│   └── scripts/       # Data download scripts
+├── db/                # Database initialization scripts
+├── deploy/            # Docker Compose and Dockerfiles
+└── storage/           # File storage (studies, saliency maps)
 ```
 
 ## Tech Stack
 
 ### Frontend
-- **Next.js 14** with App Router
-- **TypeScript**
-- **Chakra UI** for component library
-- **TanStack Query** for data fetching
-- **Cornerstone.js** for DICOM viewing
+- **Next.js 14** with App Router and TypeScript
+- **Chakra UI** for component library and theming
+- **TanStack Query (React Query)** for data fetching and caching
+- **Axios** for API client
+- **React Icons** for iconography
 
 ### Backend
 - **Express.js** with TypeScript
-- **Prisma ORM** for database access
-- **Zod** for validation
+- **Prisma ORM** for PostgreSQL database access
+- **Zod** for request validation
 - **Pino** for structured logging
-- **JWT** authentication (stubbed)
+- **Multer** for file uploads
+- **Helmet** for security headers
+- **JWT** authentication (stubbed for demo)
 
 ### ML Service
 - **Python 3.10**
-- **PyTorch 2.x** with CUDA 11.x
+- **PyTorch 2.1** with CUDA 11.8
 - **MONAI** for medical imaging transforms
 - **Hugging Face Transformers** for ClinicalBERT
-- **FastAPI** for serving
+- **FastAPI** for REST API serving
+- **Loguru** for logging
 
 ### Database
-- **PostgreSQL 15**
+- **PostgreSQL 15+**
 
 ## Prerequisites
 
-- Node.js 18+ and npm
-- Python 3.10
-- NVIDIA GPU with CUDA 11.2+ (GTX 1650 or better)
-- Docker and Docker Compose
-- PostgreSQL 15 (or use Docker)
+- **Node.js 18+** and npm
+- **Python 3.10**
+- **PostgreSQL 15+** (local or Docker)
+- **NVIDIA GPU** with CUDA 11.x support (GTX 1650 4GB+ recommended)
+- **Docker and Docker Compose** (optional, for containerized deployment)
 
-## Quick Start with Docker
+## Quick Start (Local Development)
+
+### 1. Clone and Setup
 
 ```bash
-# Clone the repository
-git clone https://github.com/anayy09/radiology-copilot.git
+git clone https://github.com/yourusername/radiology-copilot.git
 cd radiology-copilot
-
-# Copy environment files
-cp deploy/.env.example deploy/.env
-
-# Start all services
-cd deploy
-docker-compose up -d
-
-# Run database migrations
-docker-compose exec backend npx prisma migrate deploy
-docker-compose exec backend npx prisma db seed
 ```
 
-Access the application at http://localhost:3000
+### 2. Database Setup
 
-## Local Development Setup
+```bash
+# Ensure PostgreSQL is running, then create database
+psql -U postgres -c "CREATE DATABASE radiology_copilot;"
+```
 
-### 1. Backend Setup
+### 3. Backend Setup
 
 ```bash
 cd backend
 npm install
 
-# Set up environment
+# Configure environment
 cp .env.example .env
-# Edit .env with your database URL
+# Edit .env with your DATABASE_URL
 
-# Run migrations
+# Run migrations and seed
 npx prisma migrate dev
 npx prisma db seed
 
-# Start development server
+# Start server (runs on port 4000)
 npm run dev
 ```
 
-### 2. Frontend Setup
+### 4. ML Service Setup
+
+```bash
+cd ml_service
+
+# Create virtual environment
+python -m venv venv
+.\venv\Scripts\activate  # Windows
+# source venv/bin/activate  # Linux/Mac
+
+# Install PyTorch with CUDA 11.8
+pip install torch==2.1.0+cu118 torchvision==0.16.0+cu118 --index-url https://download.pytorch.org/whl/cu118
+
+# Install dependencies
+pip install -r requirements.txt
+
+# Generate training data (optional - for training)
+python -m scripts.download_data --num_train 1000 --num_val 200
+
+# Train model (optional - pre-trained model included)
+python -m training.train --config config/train_config.yaml --epochs 25
+
+# Start service (runs on port 8000)
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+### 5. Frontend Setup
 
 ```bash
 cd frontend
 npm install
 
-# Set up environment
+# Configure environment
 cp .env.example .env.local
 
-# Start development server
+# Start development server (runs on port 3000)
 npm run dev
 ```
 
-### 3. ML Service Setup
+### 6. Access the Application
+
+Open http://localhost:3000 in your browser.
+
+## Docker Deployment
 
 ```bash
-cd ml_service
+cd deploy
 
-# Create conda environment (recommended)
-conda create -n radiology-copilot python=3.10
-conda activate radiology-copilot
+# Copy and configure environment
+cp .env.example .env
 
-# Install PyTorch with CUDA 11.x
-pip install torch==2.1.0+cu118 torchvision==0.16.0+cu118 --index-url https://download.pytorch.org/whl/cu118
+# Build and start all services
+docker-compose up -d
 
-# Install other dependencies
-pip install -r requirements.txt
+# Run database migrations
+docker-compose exec backend npx prisma migrate deploy
+docker-compose exec backend npx prisma db seed
 
-# Start the service
-uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+# View logs
+docker-compose logs -f
 ```
+
+## Features
+
+### Dashboard
+- Quick statistics overview
+- Recent studies list
+- System health status
+
+### Study Management
+- Upload chest X-rays (DICOM, PNG, JPEG)
+- Paginated study list with filtering
+- Study status tracking (Pending → Processing → Completed → Reviewed)
+
+### Image Viewer
+- Display uploaded X-ray images
+- Saliency map overlay toggle
+- DICOM viewer integration ready
+
+### AI Analysis
+- 14-class multi-label classification
+- Probability scores with uncertainty intervals
+- Visual uncertainty indicators (color-coded)
+
+### Report Generation
+- AI-generated draft reports
+- Rich text editing
+- Report finalization and export
+
+### Settings
+- Display preferences
+- Notification settings
+- System information
+
+## API Documentation
+
+### Backend API (Port 4000)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/health` | GET | Health check |
+| `/api/studies/upload` | POST | Upload new study |
+| `/api/studies` | GET | List studies (paginated) |
+| `/api/studies/:id` | GET | Get study details |
+| `/api/studies/:id/report` | PUT | Update report |
+| `/api/metrics/overview` | GET | System metrics |
+
+### ML Service API (Port 8000)
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Health check with GPU status |
+| `/infer` | POST | Run inference (file path) |
+| `/infer/upload` | POST | Run inference (file upload) |
+
+## Supported Findings
+
+The model classifies 14 radiological findings:
+
+| Finding | Description |
+|---------|-------------|
+| Atelectasis | Lung collapse |
+| Cardiomegaly | Enlarged heart |
+| Consolidation | Lung tissue filled with fluid |
+| Edema | Fluid accumulation |
+| Effusion | Pleural fluid |
+| Emphysema | Air trapped in lungs |
+| Fibrosis | Lung scarring |
+| Hernia | Organ protrusion |
+| Infiltration | Substance in lung tissue |
+| Mass | Abnormal growth |
+| Nodule | Small round lesion |
+| Pleural Thickening | Thickened pleura |
+| Pneumonia | Lung infection |
+| Pneumothorax | Collapsed lung |
 
 ## Running Tests
 
@@ -157,78 +272,49 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 # Backend tests
 cd backend && npm test
 
-# Frontend tests
+# Frontend tests  
 cd frontend && npm test
 
 # ML service tests
-cd ml_service && pytest
+cd ml_service && pytest tests/ -v
 ```
 
-## API Documentation
+## Environment Variables
 
-### Backend API (Port 3001)
-- `POST /api/studies/upload` - Upload new study
-- `GET /api/studies` - List studies (paginated)
-- `GET /api/studies/:id` - Get study details
-- `PUT /api/studies/:id/report` - Update report
-- `GET /api/metrics/overview` - Get system metrics
-- `GET /api/health` - Health check
+### Backend (.env)
+```env
+DATABASE_URL=postgresql://user:pass@localhost:5432/radiology_copilot
+ML_SERVICE_URL=http://localhost:8000
+JWT_SECRET=your-secret-key
+PORT=4000
+STORAGE_PATH=./storage
+```
 
-### ML Service API (Port 8000)
-- `POST /infer` - Run inference on image
-- `GET /health` - Health check
+### Frontend (.env.local)
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000/api
+NEXT_PUBLIC_STORAGE_URL=http://localhost:4000/storage
+```
 
-## Model Architecture
-
-The ML pipeline consists of:
-
-1. **Vision Encoder**: ViT-B/16 pretrained on chest X-rays
-2. **Text Encoder**: BioClinicalBERT for radiology reports
-3. **Contrastive Pretraining**: CLIP-style image-text alignment
-4. **Classification Head**: Multi-label classifier for 14 CXR findings
-5. **Report Decoder**: Lightweight transformer for report generation
-6. **Uncertainty Calibration**: Temperature scaling
-
-### Supported Findings
-- Cardiomegaly
-- Consolidation
-- Edema
-- Effusion
-- Emphysema
-- Fibrosis
-- Hernia
-- Infiltration
-- Mass
-- Nodule
-- Pleural Thickening
-- Pneumonia
-- Pneumothorax
-- Atelectasis
-
-## Configuration
-
-### Environment Variables
-
-See `.env.example` files in each service directory for required environment variables.
-
-Key variables:
-- `DATABASE_URL` - PostgreSQL connection string
-- `ML_SERVICE_URL` - URL of the ML service
-- `JWT_SECRET` - Secret for JWT tokens
-- `STORAGE_PATH` - Path for file storage
+### ML Service (.env)
+```env
+MODEL_PATH=./models/radiology_vit_v1.pt
+STORAGE_PATH=./storage
+DEBUG=false
+```
 
 ## License
 
-MIT License - See LICENSE file for details.
+MIT License - See [LICENSE](LICENSE) file for details.
 
 ## Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests
-5. Submit a pull request
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
 ---
 
-**Note**: This is a research project. Do not use for actual clinical diagnosis.
+**⚠️ Important**: This is a research and educational project. Do not use for actual clinical diagnosis or treatment decisions.
