@@ -1,17 +1,20 @@
 import { PrismaClient, UserRole, StudyStatus } from '@prisma/client';
-import { v4 as uuidv4 } from 'uuid';
 
 const prisma = new PrismaClient();
+
+// Fixed IDs for demo users - must match auth.ts DEMO_USER.id
+const DEMO_USER_ID = 'demo-user-id';
+const ADMIN_USER_ID = 'admin-user-id';
 
 async function main(): Promise<void> {
   console.log('🌱 Starting database seed...');
 
-  // Create demo users
+  // Create demo users with fixed IDs
   const demoUser = await prisma.user.upsert({
     where: { email: 'demo@radiology-copilot.com' },
-    update: {},
+    update: { id: DEMO_USER_ID }, // Update ID if user exists with different ID
     create: {
-      id: uuidv4(),
+      id: DEMO_USER_ID,
       email: 'demo@radiology-copilot.com',
       name: 'Demo Radiologist',
       role: UserRole.RADIOLOGIST,
@@ -22,7 +25,7 @@ async function main(): Promise<void> {
     where: { email: 'admin@radiology-copilot.com' },
     update: {},
     create: {
-      id: uuidv4(),
+      id: ADMIN_USER_ID,
       email: 'admin@radiology-copilot.com',
       name: 'System Admin',
       role: UserRole.ADMIN,

@@ -55,6 +55,8 @@ export class StudiesService {
     const studyId = `study_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     const newFileName = `${studyId}${ext}`;
     const newFilePath = path.join(studiesDir, newFileName);
+    // Store relative path for serving via static route (relative to storage folder)
+    const relativeFilePath = `studies/${newFileName}`;
 
     try {
       await fs.rename(file.path, newFilePath);
@@ -63,13 +65,13 @@ export class StudiesService {
       throw ApiError.internal('Failed to process uploaded file');
     }
 
-    // Create study record
+    // Create study record with relative path for frontend
     const study = await prisma.study.create({
       data: {
         patientPseudoId,
         accessionNumber,
         studyDate,
-        originalFilePath: newFilePath,
+        originalFilePath: relativeFilePath,
         fileType,
         fileSizeBytes: file.size,
         status: StudyStatus.PROCESSING,
@@ -94,8 +96,9 @@ export class StudiesService {
     const startTime = Date.now();
 
     try {
-      // Call ML service
-      const result = await this.mlClient.infer(filePath);
+      // Call ML service with absolute path
+      const absolutePath = path.resolve(filePath);
+      const result = await this.mlClient.infer(absolutePath);
       const inferenceTimeMs = Date.now() - startTime;
 
       // Save findings

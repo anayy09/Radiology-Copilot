@@ -52,9 +52,14 @@ app.use(limiter);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// Serve static files from storage directory
+// Serve static files from storage directory with CORS headers for images
 const storagePath = process.env.STORAGE_PATH || './storage';
-app.use('/storage', express.static(path.resolve(storagePath)));
+app.use('/storage', (req, res, next) => {
+  // Allow cross-origin access for storage files (images, saliency maps)
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+  res.setHeader('Access-Control-Allow-Origin', process.env.CORS_ORIGIN || 'http://localhost:3000');
+  next();
+}, express.static(path.resolve(storagePath)));
 
 // Health check (no auth required)
 app.use('/api/health', healthRouter);
