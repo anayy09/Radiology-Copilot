@@ -101,7 +101,7 @@ radiology-copilot/
 ### 1. Clone and Setup
 
 ```bash
-git clone https://github.com/yourusername/radiology-copilot.git
+git clone https://github.com/anayy09/radiology-copilot.git
 cd radiology-copilot
 ```
 
