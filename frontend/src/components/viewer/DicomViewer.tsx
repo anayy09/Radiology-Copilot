@@ -31,11 +31,8 @@ export function DicomViewer({ imagePath, saliencyMaps }: DicomViewerProps) {
         // Construct the image URL from the storage path
         const storageUrl = process.env.NEXT_PUBLIC_STORAGE_URL || 'http://localhost:4000/storage';
         
-        // Handle different path formats
-        let cleanPath = imagePath;
-        if (imagePath.startsWith('./storage/') || imagePath.startsWith('storage/')) {
-          cleanPath = imagePath.replace(/^\.?\/?(storage\/)?/, '');
-        }
+        // Handle Windows backslashes and normalize path
+        const cleanPath = imagePath.replace(/\\/g, '/');
         
         // For DICOM files, the ML service should convert to viewable format
         // For regular images, we can display directly

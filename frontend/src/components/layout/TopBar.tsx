@@ -74,8 +74,9 @@ export function TopBar() {
             </HStack>
           </MenuButton>
           <MenuList>
-            <MenuItem icon={<FiUser />}>Profile</MenuItem>
-            <MenuItem icon={<FiSettings />}>Settings</MenuItem>
+            <MenuItem as="a" href="/settings" icon={<FiSettings />}>
+              Settings
+            </MenuItem>
             <MenuDivider />
             <MenuItem icon={<FiLogOut />} color="red.500">
               Sign Out
