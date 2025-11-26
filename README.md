@@ -82,7 +82,7 @@ radiology-copilot/
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-org/radiology-copilot.git
+git clone https://github.com/anayy09/radiology-copilot.git
 cd radiology-copilot
 
 # Copy environment files
@@ -228,10 +228,6 @@ MIT License - See LICENSE file for details.
 3. Make your changes
 4. Run tests
 5. Submit a pull request
-
-## Authors
-
-- Your Team Name
 
 ---
 
